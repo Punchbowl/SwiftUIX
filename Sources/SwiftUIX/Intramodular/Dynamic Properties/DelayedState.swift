@@ -9,7 +9,9 @@ import SwiftUI
 @propertyWrapper
 @_documentation(visibility: internal)
 public struct DelayedState<Value>: DynamicProperty {
-    @inlinable
+    // NOTE (Punchbowl vendored patch): `@inlinable` removed. In the iOS 18+ SDK
+    // `@State` is a macro that synthesizes a private `__wrappedValue`, which an
+    // `@inlinable` accessor cannot reference — a hard error under Xcode 26.x.
     @State public var _wrappedValue: Value
     
     /// The current state value.

@@ -50,7 +50,9 @@ public struct PaginationView<Page: View>: View {
     
     /// The current page index internally used by `PaginationView`.
     /// Never access this directly, it is marked public as a workaround to a compiler bug.
-    @inlinable
+    // NOTE (Punchbowl vendored patch): `@inlinable` removed — see DelayedState.swift.
+    // `@State`'s macro-synthesized private storage is inaccessible from an
+    // `@inlinable` accessor under the iOS 18+ SDK / Xcode 26.x.
     @State public var _currentPageIndex = 0
     
     /// Never access this directly, it is marked public as a workaround to a compiler bug.

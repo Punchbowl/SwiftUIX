@@ -217,23 +217,27 @@ extension _TargetPlatformConditionalModifiable where Root: Scene, Platform == _S
 }
 
 @available(macOS 11.0, iOS 14.0, watchOS 8.0, tvOS 14.0, *)extension _TargetPlatformConditionalModifiable where Root: View, Platform == _SwiftUI_TargetPlatform.iOS {
-    @ViewBuilder
+    // NOTE (Punchbowl vendored patch): rewritten to construct the result via the
+    // concrete `init(root:)` over an `AnyView`, instead of the generic
+    // `<_, Platform> { ... }` closure init. Under Swift 6.2 / Xcode 27 the latter
+    // mis-infers `Root` as the closure type `() -> some View`, which cannot
+    // conform to `View`. `@ViewBuilder` removed so an explicit `return` is allowed.
     public func navigationBarTitleDisplayMode(
         _ mode: SpecificTypes.NavigationBarItemTitleDisplayMode
     ) -> _TargetPlatformConditionalModifiable<some View, Platform> {
 #if os(iOS)
-        _TargetPlatformConditionalModifiable<_, Platform> {
-            switch mode {
-                case .automatic:
-                    root.navigationBarTitleDisplayMode(.automatic)
-                case .inline:
-                    root.navigationBarTitleDisplayMode(.inline)
-                case .large:
-                    root.navigationBarTitleDisplayMode(.inline)
-            }
+        let modifiedRoot: AnyView
+        switch mode {
+            case .automatic:
+                modifiedRoot = AnyView(root.navigationBarTitleDisplayMode(.automatic))
+            case .inline:
+                modifiedRoot = AnyView(root.navigationBarTitleDisplayMode(.inline))
+            case .large:
+                modifiedRoot = AnyView(root.navigationBarTitleDisplayMode(.inline))
         }
+        return _TargetPlatformConditionalModifiable<AnyView, Platform>(root: modifiedRoot)
 #else
-        self
+        return self
 #endif
     }
 }
@@ -254,18 +258,16 @@ extension _TargetPlatformConditionalModifiable where Root: View, Platform == _Sw
 
 @available(macOS 13.0, iOS 15.0, watchOS 8.0, tvOS 15.0, *)
 extension _TargetPlatformConditionalModifiable where Root: View, Platform == _SwiftUI_TargetPlatform.macOS {
-    @ViewBuilder
+    // NOTE (Punchbowl vendored patch): see navigationBarTitleDisplayMode above.
     public func controlActiveState(
         _ state: _SwiftUI_TargetPlatform.macOS._ControlActiveState
     ) -> _TargetPlatformConditionalModifiable<some View, Platform> {
         #if os(macOS)
-        _TargetPlatformConditionalModifiable<_, Platform> {
-            self.environment(\.controlActiveState, .init(state))
-        }
+        return _TargetPlatformConditionalModifiable<AnyView, Platform>(
+            root: AnyView(self.environment(\.controlActiveState, .init(state)))
+        )
         #else
-        _TargetPlatformConditionalModifiable<_, Platform> {
-            self
-        }
+        return _TargetPlatformConditionalModifiable<AnyView, Platform>(root: AnyView(self))
         #endif
     }
 }
